@@ -1,0 +1,47 @@
+name: Base branch cache
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  save:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: sbt
+          cache-dependency-path: base-key.txt
+      - name: Create a dummy file
+        run: |
+          mkdir -p ~/.sbt/example
+          echo "dummy, written by run $GITHUB_RUN_ID on $GITHUB_REF" > ~/.sbt/example/dummy.txt
+
+  read:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    cache-mode: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: sbt
+          cache-dependency-path: base-key.txt
+      - name: Show the dummy file from the base branch's cache
+        run: |
+          echo "this run: $GITHUB_RUN_ID on $GITHUB_REF"
+          cat ~/.sbt/example/dummy.txt

@@ -24,3 +24,7 @@ The [workflow](.github/workflows/repro.yml) has two jobs:
 ## Cause
 
 `@actions/cache` expands the patterns to a list of paths and passes the list to `tar`. `~/.sbt` expands to the directory itself, not its contents, so the exclusions have nothing to remove. `tar` then archives the whole directory.
+
+## Pull requests and the base branch's cache
+
+A second [workflow](.github/workflows/base-cache.yml) saves a dummy file in a cache on `main`, and prints it from a pull request. GitHub [documents](https://docs.github.com/en/actions/reference/workflows-and-actions/dependency-caching#restrictions-for-accessing-a-cache) that pull requests can read the base branch's caches.
