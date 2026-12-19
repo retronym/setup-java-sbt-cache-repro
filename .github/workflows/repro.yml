@@ -1,0 +1,55 @@
+name: Repro
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  save:
+    runs-on: ubuntu-latest
+    steps:
+      # a new cache key for each run
+      - run: echo "${{ github.run_id }}" > key.txt
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: sbt
+          cache-dependency-path: key.txt
+      - name: Create files that setup-java excludes from the cache
+        run: |
+          mkdir -p ~/.sbt ~/.ivy2/cache/example
+          echo dummy > ~/.sbt/example.lock
+          echo dummy > ~/.ivy2/cache/example/ivydata-example.properties
+
+  restore:
+    needs: save
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "${{ github.run_id }}" > key.txt
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        id: java
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: sbt
+          cache-dependency-path: key.txt
+      - name: Fail if the excluded files were cached
+        env:
+          CACHE_HIT: ${{ steps.java.outputs.cache-hit }}
+        run: |
+          if [ "$CACHE_HIT" != true ]; then
+            echo "::error::No cache was restored, so this run shows nothing"
+            exit 1
+          fi
+          status=0
+          for f in ~/.sbt/example.lock ~/.ivy2/cache/example/ivydata-example.properties; do
+            if [ -e "$f" ]; then
+              echo "::error::$f is excluded, but was cached"
+              status=1
+            fi
+          done
+          exit $status
